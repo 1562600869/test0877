@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>钢琴教室管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 24px 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0 32px;
+        }
+        .tab {
+            padding: 16px 24px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #495057; }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .content { padding: 32px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .toolbar h2 {
+            font-size: 20px;
+            color: #2c3e50;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover { background: #5a67d8; }
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        .btn-success:hover { background: #38a169; }
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        .btn-danger:hover { background: #e53e3e; }
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+        .btn-secondary:hover { background: #cbd5e0; }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            background: #f7fafc;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #4a5568;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #2d3748;
+        }
+        tr:hover { background: #f7fafc; }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge-level {
+            background: #e6fffa;
+            color: #234e52;
+        }
+        .badge-teacher {
+            background: #fffaf0;
+            color: #744210;
+        }
+        .badge-time {
+            background: #f0fff4;
+            color: #22543d;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-size: 18px;
+            color: #2c3e50;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #a0aec0;
+            line-height: 1;
+        }
+        .close-btn:hover { color: #4a5568; }
+        .modal-body { padding: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        .stats-card h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            opacity: 0.9;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .stat-label {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: #a0aec0;
+        }
+        .empty-state p { margin-top: 8px; }
+        .filter-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .filter-row select,
+        .filter-row input {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { background: #48bb78; }
+        .toast.error { background: #f56565; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .comments-cell {
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .fee-yuan {
+            color: #48bb78;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span style="font-size: 28px;">🎹</span>
+            <h1>钢琴教室管理系统</h1>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="students">学生档案</div>
+            <div class="tab" data-tab="schedules">课程安排</div>
+            <div class="tab" data-tab="lessons">上课记录</div>
+            <div class="tab" data-tab="statistics">统计分析</div>
+        </div>
+
+        <div class="content">
+            <div id="students" class="tab-content active">
+                <div class="toolbar">
+                    <h2>学生档案管理</h2>
+                    <button class="btn btn-primary" onclick="openStudentModal()">+ 添加学生</button>
+                </div>
+                <table id="studentsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>姓名</th>
+                            <th>年龄</th>
+                            <th>级别</th>
+                            <th>家长手机</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="schedules" class="tab-content">
+                <div class="toolbar">
+                    <h2>课程安排</h2>
+                    <button class="btn btn-primary" onclick="openScheduleModal()">+ 添加课程</button>
+                </div>
+                <table id="schedulesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>学生</th>
+                            <th>教师</th>
+                            <th>星期</th>
+                            <th>时间段</th>
+                            <th>课时费</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="lessons" class="tab-content">
+                <div class="toolbar">
+                    <h2>上课记录</h2>
+                    <button class="btn btn-primary" onclick="openLessonModal()">+ 添加记录</button>
+                </div>
+                <div class="filter-row">
+                    <label style="font-weight: 500; color: #4a5568;">按学生筛选：</label>
+                    <select id="lessonStudentFilter" onchange="loadLessons()">
+                        <option value="">全部学生</option>
+                    </select>
+                </div>
+                <table id="lessonsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>日期</th>
+                            <th>学生</th>
+                            <th>教师</th>
+                            <th>时间段</th>
+                            <th>时长(分钟)</th>
+                            <th>费用</th>
+                            <th>教师点评</th>
+                            <th>作业</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="statistics" class="tab-content">
+                <div class="toolbar">
+                    <h2>月度统计</h2>
+                </div>
+                <div class="filter-row">
+                    <label style="font-weight: 500; color: #4a5568;">学生：</label>
+                    <select id="statsStudent"></select>
+                    <label style="font-weight: 500; color: #4a5568;">月份：</label>
+                    <input type="month" id="statsMonth">
+                    <button class="btn btn-success" onclick="loadStatistics()">查询</button>
+                </div>
+                <div id="statsResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="studentModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="studentModalTitle">添加学生</h3>
+                <button class="close-btn" onclick="closeModal('studentModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="studentForm">
+                    <input type="hidden" id="studentId">
+                    <div class="form-group">
+                        <label>姓名 *</label>
+                        <input type="text" id="studentName" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>年龄 *</label>
+                            <input type="number" id="studentAge" min="3" max="80" required>
+                        </div>
+                        <div class="form-group">
+                            <label>级别 *</label>
+                            <select id="studentLevel" required></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>家长手机 *</label>
+                        <input type="tel" id="studentPhone" pattern="1[3-9]\d{9}" placeholder="11位手机号" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('studentModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveStudent()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scheduleModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="scheduleModalTitle">添加课程</h3>
+                <button class="close-btn" onclick="closeModal('scheduleModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="scheduleForm">
+                    <input type="hidden" id="scheduleId">
+                    <div class="form-group">
+                        <label>学生 *</label>
+                        <select id="scheduleStudent" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>教师 *</label>
+                        <input type="text" id="scheduleTeacher" placeholder="教师姓名" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>星期 *</label>
+                            <select id="scheduleDay" required>
+                                <option value="0">周日</option>
+                                <option value="1">周一</option>
+                                <option value="2">周二</option>
+                                <option value="3">周三</option>
+                                <option value="4">周四</option>
+                                <option value="5">周五</option>
+                                <option value="6">周六</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>时间段 *</label>
+                            <input type="text" id="scheduleTime" placeholder="如 09:00-10:00" pattern="\d{2}:\d{2}-\d{2}:\d{2}" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>课时费（分）*</label>
+                        <input type="number" id="scheduleFee" min="1" placeholder="整数，单位：分" required>
+                        <small style="color: #718096;">例如：20000 表示 200 元</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('scheduleModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveSchedule()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lessonModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="lessonModalTitle">添加上课记录</h3>
+                <button class="close-btn" onclick="closeModal('lessonModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="lessonForm">
+                    <input type="hidden" id="lessonId">
+                    <div class="form-group">
+                        <label>课程安排 *</label>
+                        <select id="lessonSchedule" required></select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>日期 *</label>
+                            <input type="date" id="lessonDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>实际上课时长(分钟) *</label>
+                            <input type="number" id="lessonDuration" min="1" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>教师点评</label>
+                        <textarea id="lessonComments" placeholder="本节课的表现、进步、需要改进的地方..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>作业布置</label>
+                        <textarea id="lessonHomework" placeholder="需要练习的曲目、练习要求..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('lessonModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveLesson()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        const DAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        let levels = [];
+        let students = [];
+        let schedules = [];
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        async function apiRequest(url, method = 'GET', data = null) {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (data) options.body = JSON.stringify(data);
+            const res = await fetch(API_BASE + url, options);
+            const result = await res.json();
+            if (!res.ok) {
+                showToast(result.error || '操作失败', 'error');
+                throw new Error(result.error || 'Request failed');
+            }
+            return result;
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        async function loadLevels() {
+            const res = await apiRequest('/levels');
+            levels = res.levels;
+            const select = document.getElementById('studentLevel');
+            select.innerHTML = levels.map(l => `<option value="${l}">${l}</option>`).join('');
+        }
+
+        async function loadStudents() {
+            const res = await apiRequest('/students');
+            students = res.students;
+            renderStudentsTable();
+            updateStudentSelects();
+        }
+
+        function renderStudentsTable() {
+            const tbody = document.querySelector('#studentsTable tbody');
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-state">🎵 暂无学生数据，点击上方按钮添加第一个学生</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td><strong>${s.name}</strong></td>
+                    <td>${s.age} 岁</td>
+                    <td><span class="badge badge-level">${s.level}</span></td>
+                    <td>${s.parent_phone}</td>
+                    <td>${new Date(s.created_at).toLocaleDateString()}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn btn-secondary btn-sm" onclick="editStudent(${s.id})">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStudentSelects() {
+            const options = students.map(s => `<option value="${s.id}">${s.name} (${s.level})</option>`).join('');
+            document.getElementById('scheduleStudent').innerHTML = options;
+            document.getElementById('lessonStudentFilter').innerHTML = `<option value="">全部学生</option>${options}`;
+            document.getElementById('statsStudent').innerHTML = options;
+        }
+
+        function openStudentModal() {
+            document.getElementById('studentModalTitle').textContent = '添加学生';
+            document.getElementById('studentForm').reset();
+            document.getElementById('studentId').value = '';
+            openModal('studentModal');
+        }
+
+        async function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+            document.getElementById('studentModalTitle').textContent = '编辑学生';
+            document.getElementById('studentId').value = student.id;
+            document.getElementById('studentName').value = student.name;
+            document.getElementById('studentAge').value = student.age;
+            document.getElementById('studentLevel').value = student.level;
+            document.getElementById('studentPhone').value = student.parent_phone;
+            openModal('studentModal');
+        }
+
+        async function saveStudent() {
+            const id = document.getElementById('studentId').value;
+            const data = {
+                name: document.getElementById('studentName').value.trim(),
+                age: parseInt(document.getElementById('studentAge').value),
+                level: document.getElementById('studentLevel').value,
+                parent_phone: document.getElementById('studentPhone').value.trim()
+            };
+            if (id) {
+                await apiRequest(`/students/${id}`, 'PUT', data);
+                showToast('学生信息更新成功');
+            } else {
+                await apiRequest('/students', 'POST', data);
+                showToast('学生添加成功');
+            }
+            closeModal('studentModal');
+            loadStudents();
+        }
+
+        async function deleteStudent(id) {
+            if (!confirm('确定要删除该学生吗？\n注意：如果该学生有关联的课程安排，需要先删除课程安排。')) return;
+            await apiRequest(`/students/${id}`, 'DELETE');
+            showToast('学生删除成功');
+            loadStudents();
+        }
+
+        async function loadSchedules() {
+            const res = await apiRequest('/schedules');
+            schedules = res.schedules;
+            renderSchedulesTable();
+            updateScheduleSelects();
+        }
+
+        function renderSchedulesTable() {
+            const tbody = document.querySelector('#schedulesTable tbody');
+            if (schedules.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-state">📅 暂无课程安排，点击上方按钮添加课程</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = schedules.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td><strong>${s.student_name}</strong></td>
+                    <td><span class="badge badge-teacher">${s.teacher}</span></td>
+                    <td>${DAY_NAMES[s.day_of_week]}</td>
+                    <td><span class="badge badge-time">${s.time_slot}</span></td>
+                    <td class="fee-yuan">¥${(s.fee / 100).toFixed(2)}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn btn-secondary btn-sm" onclick="editSchedule(${s.id})">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateScheduleSelects() {
+            const options = schedules.map(s => {
+                const student = students.find(st => st.id === s.student_id);
+                const name = student ? student.name : '未知';
+                return `<option value="${s.id}">${name} - ${s.teacher} - ${DAY_NAMES[s.day_of_week]} ${s.time_slot}</option>`;
+            }).join('');
+            document.getElementById('lessonSchedule').innerHTML = options;
+        }
+
+        function openScheduleModal() {
+            document.getElementById('scheduleModalTitle').textContent = '添加课程';
+            document.getElementById('scheduleForm').reset();
+            document.getElementById('scheduleId').value = '';
+            openModal('scheduleModal');
+        }
+
+        async function editSchedule(id) {
+            const schedule = schedules.find(s => s.id === id);
+            if (!schedule) return;
+            document.getElementById('scheduleModalTitle').textContent = '编辑课程';
+            document.getElementById('scheduleId').value = schedule.id;
+            document.getElementById('scheduleStudent').value = schedule.student_id;
+            document.getElementById('scheduleTeacher').value = schedule.teacher;
+            document.getElementById('scheduleDay').value = schedule.day_of_week;
+            document.getElementById('scheduleTime').value = schedule.time_slot;
+            document.getElementById('scheduleFee').value = schedule.fee;
+            openModal('scheduleModal');
+        }
+
+        async function saveSchedule() {
+            const id = document.getElementById('scheduleId').value;
+            const data = {
+                student_id: parseInt(document.getElementById('scheduleStudent').value),
+                teacher: document.getElementById('scheduleTeacher').value.trim(),
+                day_of_week: parseInt(document.getElementById('scheduleDay').value),
+                time_slot: document.getElementById('scheduleTime').value.trim(),
+                fee: parseInt(document.getElementById('scheduleFee').value)
+            };
+            if (id) {
+                await apiRequest(`/schedules/${id}`, 'PUT', data);
+                showToast('课程安排更新成功');
+            } else {
+                await apiRequest('/schedules', 'POST', data);
+                showToast('课程安排添加成功');
+            }
+            closeModal('scheduleModal');
+            loadSchedules();
+        }
+
+        async function deleteSchedule(id) {
+            if (!confirm('确定要删除该课程安排吗？\n注意：如果该课程有关联的上课记录，需要先删除上课记录。')) return;
+            await apiRequest(`/schedules/${id}`, 'DELETE');
+            showToast('课程安排删除成功');
+            loadSchedules();
+        }
+
+        async function loadLessons() {
+            const studentId = document.getElementById('lessonStudentFilter').value;
+            const url = studentId ? `/lessons?student_id=${studentId}` : '/lessons';
+            const res = await apiRequest(url);
+            const lessons = res.lessons;
+            const tbody = document.querySelector('#lessonsTable tbody');
+            if (lessons.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="empty-state">📝 暂无上课记录</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = lessons.map(l => `
+                <tr>
+                    <td>${l.id}</td>
+                    <td>${l.lesson_date}</td>
+                    <td><strong>${l.student_name}</strong></td>
+                    <td>${l.teacher}</td>
+                    <td>${l.time_slot}</td>
+                    <td>${l.actual_duration} 分钟</td>
+                    <td class="fee-yuan">¥${(l.fee / 100).toFixed(2)}</td>
+                    <td class="comments-cell" title="${l.teacher_comments || ''}">${l.teacher_comments || '-'}</td>
+                    <td class="comments-cell" title="${l.homework || ''}">${l.homework || '-'}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn btn-secondary btn-sm" onclick="editLesson(${l.id}, ${JSON.stringify(l).replace(/"/g, '&quot;')})">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteLesson(${l.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openLessonModal() {
+            document.getElementById('lessonModalTitle').textContent = '添加上课记录';
+            document.getElementById('lessonForm').reset();
+            document.getElementById('lessonId').value = '';
+            document.getElementById('lessonDate').value = new Date().toISOString().split('T')[0];
+            openModal('lessonModal');
+        }
+
+        async function editLesson(id, lesson) {
+            document.getElementById('lessonModalTitle').textContent = '编辑上课记录';
+            document.getElementById('lessonId').value = id;
+            document.getElementById('lessonSchedule').value = lesson.schedule_id;
+            document.getElementById('lessonDate').value = lesson.lesson_date;
+            document.getElementById('lessonDuration').value = lesson.actual_duration;
+            document.getElementById('lessonComments').value = lesson.teacher_comments || '';
+            document.getElementById('lessonHomework').value = lesson.homework || '';
+            openModal('lessonModal');
+        }
+
+        async function saveLesson() {
+            const id = document.getElementById('lessonId').value;
+            const data = {
+                schedule_id: parseInt(document.getElementById('lessonSchedule').value),
+                lesson_date: document.getElementById('lessonDate').value,
+                actual_duration: parseInt(document.getElementById('lessonDuration').value),
+                teacher_comments: document.getElementById('lessonComments').value.trim(),
+                homework: document.getElementById('lessonHomework').value.trim()
+            };
+            if (id) {
+                await apiRequest(`/lessons/${id}`, 'PUT', data);
+                showToast('上课记录更新成功');
+            } else {
+                await apiRequest('/lessons', 'POST', data);
+                showToast('上课记录添加成功');
+            }
+            closeModal('lessonModal');
+            loadLessons();
+        }
+
+        async function deleteLesson(id) {
+            if (!confirm('确定要删除该上课记录吗？')) return;
+            await apiRequest(`/lessons/${id}`, 'DELETE');
+            showToast('上课记录删除成功');
+            loadLessons();
+        }
+
+        async function loadStatistics() {
+            const studentId = document.getElementById('statsStudent').value;
+            const month = document.getElementById('statsMonth').value;
+            if (!studentId || !month) {
+                showToast('请选择学生和月份', 'error');
+                return;
+            }
+            const res = await apiRequest(`/statistics?student_id=${studentId}&month=${month}`);
+            const student = students.find(s => s.id === parseInt(studentId));
+            const resultDiv = document.getElementById('statsResult');
+            
+            let lessonsHtml = '';
+            if (res.lessons && res.lessons.length > 0) {
+                lessonsHtml = `
+                    <h3 style="margin-bottom: 12px; color: #2c3e50;">明细记录</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>教师</th>
+                                <th>时间段</th>
+                                <th>时长(分钟)</th>
+                                <th>费用</th>
+                                <th>教师点评</th>
+                                <th>作业</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${res.lessons.map(l => `
+                                <tr>
+                                    <td>${l.lesson_date}</td>
+                                    <td>${l.teacher}</td>
+                                    <td>${l.time_slot}</td>
+                                    <td>${l.actual_duration}</td>
+                                    <td class="fee-yuan">¥${(l.fee / 100).toFixed(2)}</td>
+                                    <td class="comments-cell" title="${l.teacher_comments || ''}">${l.teacher_comments || '-'}</td>
+                                    <td class="comments-cell" title="${l.homework || ''}">${l.homework || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            resultDiv.innerHTML = `
+                <div class="stats-card">
+                    <h3>${student ? student.name : ''} - ${month} 统计</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value">${res.lesson_count}</div>
+                            <div class="stat-label">上课次数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${res.total_duration_minutes}</div>
+                            <div class="stat-label">总时长(分钟)</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">¥${res.total_fee_yuan.toFixed(2)}</div>
+                            <div class="stat-label">总费用</div>
+                        </div>
+                    </div>
+                </div>
+                ${lessonsHtml}
+                ${res.lessons.length === 0 ? '<div class="empty-state">该月没有上课记录</div>' : ''}
+            `;
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        document.getElementById('statsMonth').value = new Date().toISOString().slice(0, 7);
+
+        (async function init() {
+            await loadLevels();
+            await loadStudents();
+            await loadSchedules();
+            await loadLessons();
+        })();
+    </script>
+</body>
+</html>
